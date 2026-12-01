@@ -1379,7 +1379,7 @@ def __roll_cwn(original_msg: discord.Message,
     pool = [random.randint(1, sides) for _ in range(dice)]
     total = sum(pool)
 
-    fstr = f'{original_msg.author.mention}, you rolled {dice}d{sides}'
+    fstr = f'{original_msg.author.mention}, you rolled {dice}d{sides} for a **{total + mods}**'
     fstr += f'{f"; roll for `{message}`" if message else ""}.'
 
     fstr += f' [`{dice}d{sides}`: '
