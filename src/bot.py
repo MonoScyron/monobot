@@ -1654,7 +1654,7 @@ async def roll_dice(message: discord.Message) -> bool:
             dice = int(f'{match.group(1).strip()}')
 
             sides = int(match.group(2).strip())
-            mods = int(match.group(3).replace(' ', '').strip())
+            mods = int(match.group(3).replace(' ', '').strip()) if match.group(3) else 0
 
             sort_dice = '!' not in match.group(4)
             msg = match.group(5).replace('#', '').strip() if len(match.groups()) > 4 else ''
