@@ -70,6 +70,7 @@ class RollModeEnum(Enum):
     HUNTER = "hunter"
     PERSONA = "persona"
     DG = "deltagreen"
+    CWN = "cwn"
 
 
 def steam_clan_to_url(unparsed_url: str) -> str:

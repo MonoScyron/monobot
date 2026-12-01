@@ -1045,45 +1045,10 @@ async def explode(ctx: Context, *, msg=""):
         pfp_boom_buffer.seek(0)
         return pfp_boom_buffer
 
-    if ctx.message.mentions or ctx.message.reference:
-        message = ''
-        if ctx.message.mentions:
-            if ctx.message.mentions[0].id == int(OWNER_ID):
-                author_pfp = await (
-                    await bot.fetch_user(int(MEAT_SHIELD_ID))).display_avatar.with_static_format('png').read()
-                message = 'MEAT SHIELD GO'
-            else:
-                author_pfp = await ctx.message.mentions[0].display_avatar.with_static_format('png').read()
-        else:
-            ref = await ctx.fetch_message(ctx.message.reference.message_id)
-            if ref.author.id == int(OWNER_ID):
-                author_pfp = await (
-                    await bot.fetch_user(int(MEAT_SHIELD_ID))).display_avatar.with_static_format('png').read()
-                message = 'MEAT SHIELD GO'
-            else:
-                author_pfp = await ref.author.display_avatar.with_static_format('png').read()
-        pfp = Image.open(io.BytesIO(author_pfp)).resize(PFP_SIZE)
-        await ctx.reply(message, file=discord.File(make_explode(pfp), filename='boom.gif'), mention_author=False)
-    else:
-        count = 1
-        if len(msg) >= 1:
-            count = int(msg)
 
-        if count > 30:
-            await ctx.reply('i do not permit you to blow up the server', mention_author=False)
-            count = 30
-        message = ''
-        limit = 0
-        for _ in range(count):
-            message += f'{EXPLODE_EMOTE} '
-            limit += 1
-            if limit >= 30:
-                await ctx.reply(message, mention_author=False)
-                message = ''
-                limit = 0
-
-        if len(message) > 0:
-            await ctx.reply(message, mention_author=False)
+@bot.command(help='ratjam')
+async def blue(ctx: Context, *, msg=""):
+    await ctx.reply('<3~', mention_author=False)
 
 
 def __has_duplicates(lst):
@@ -1405,6 +1370,32 @@ def __roll_persona(original_msg: discord.Message,
     return fstr[:-2] + "]"
 
 
+def __roll_cwn(original_msg: discord.Message,
+               message: str,
+               dice: int,
+               sort_dice: bool,
+               sides: int,
+               mods: int = 0):
+    pool = [random.randint(1, sides) for _ in range(dice)]
+    total = sum(pool)
+
+    fstr = f'{original_msg.author.mention}, you rolled {dice}d{sides}'
+    fstr += f'{f"; roll for `{message}`" if message else ""}.'
+
+    fstr += f' [`{dice}d{sides}`: '
+
+    if mods > 0:
+        fstr += f'{total} + {mods} = **{total + mods}**; '
+    elif mods < 0:
+        fstr += f'{total} - {abs(mods)} = **{total + mods}**; '
+
+    for x in (sorted(pool, reverse=True) if sort_dice else pool):
+        fstr += f'`{x}`, '
+
+    fstr = fstr[:-2] + f']'
+    return fstr
+
+
 def __roll_custom(original_msg: discord.Message,
                   message: str,
                   dice: int,
@@ -1475,41 +1466,102 @@ async def lethal(ctx: Context, *, msg=''):
     await ctx.reply(fstr, mention_author=False)
 
 
-@bot.command(aliases=['sk'],
+@bot.command(aliases=['sk', 's'],
              usage=[
-                 'skill TARGET',
-                 'skill TARGET MODIFYING_EQUATION',
-                 'skill NUM_DICE**d**NUM_SIDES',
-                 'skill NUM_DICE**d**NUM_SIDES MODIFYING_EQUATION',
+                 'DG: skill TARGET',
+                 'DG: skill TARGET MODIFYING_EQUATION',
+                 'DG: skill NUM_DICE**d**NUM_SIDES',
+                 'DG: skill NUM_DICE**d**NUM_SIDES MODIFYING_EQUATION',
+                 'CWN: skill MODIFYING_EQUATION',
              ],
-             help='roll a skill check, can append #MSG at the very end to attach a message to the roll (only usable with Delta Green)')
+             help='roll a skill check, can append #MSG at the very end to attach a message to the roll (only usable with Delta Green and CWN)')
 async def skill(ctx: Context, *, msg=''):
-    if __get_curr_roll_mode(ctx.message) != RollModeEnum.DG.value:
-        await ctx.reply('only available for "deltagreen" roll mode', mention_author=False)
+    if __get_curr_roll_mode(ctx.message) == RollModeEnum.DG.value:
+        split = msg.strip().split('#')
+        message = ''.join(split[1:]) if len(split) > 1 else ''
+
+        try:
+            target = simple_eval(split[0])
+        except Exception:
+            await ctx.reply('incorrect syntax!', mention_author=False)
+            return
+
+        fval = random.randint(1, 100)
+        d1 = fval // 10
+        d2 = fval % 10
+        crit = d1 == d2 or fval == 1 or fval == 100
+
+        fstr = f'{ctx.author.mention}, your target was `{target}` and you rolled **{fval}** for '
+        if fval > target:
+            fstr += f'a **{"Failure" if not crit else "Fumble"}**'
+        else:
+            fstr += f'a **{"Success" if not crit else "Critical Success"}**'
+
+        fstr += f'{f"; roll for `{message}`" if message else ""}.'
+        await ctx.reply(fstr, mention_author=False)
         return
 
-    split = msg.strip().split('#')
-    message = ''.join(split[1:]) if len(split) > 1 else ''
+    if __get_curr_roll_mode(ctx.message) == RollModeEnum.CWN.value:
+        match = re.match(fr'^(\s*[+\-]\s*\d+)\s*(#(.*))?$', msg)
+        if not match:
+            await ctx.reply('incorrect syntax!', mention_author=False)
+            return
 
-    try:
-        target = simple_eval(split[0])
-    except Exception:
+        message = match.group(3).strip() if match.group(3) else ''
+        mods = int(match.group(1).replace(' ', ''))
+        pool = sorted([random.randint(1, 6) for _ in range(2)], reverse=True)
+        total = sum(pool)
+
+        fstr = f'{ctx.author.mention}, you rolled **{total + mods}**'
+        fstr += f'{f"; roll for `{message}`" if message else ""}.'
+
+        fstr += f' [`2d6`: '
+
+        if mods > 0:
+            fstr += f'{total} + {mods} = **{total + mods}**; '
+        elif mods < 0:
+            fstr += f'{total} - {abs(mods)} = **{total + mods}**; '
+
+        for x in pool:
+            fstr += f'`{x}`, '
+        fstr = fstr[:-2] + f']'
+
+        await ctx.reply(fstr, mention_author=False)
+        return
+
+    else:
+        await ctx.reply('only available for "deltagreen" or "cwn" roll mode', mention_author=False)
+
+
+@bot.command(aliases=['resistance', 'res'],
+             usage=[
+                 'save MODIFYING_EQUATION',
+             ],
+             help='roll a saving throw, can append #MSG at the very end to attach a message to the roll (only usable with CWN)')
+async def save(ctx: Context, *, msg=''):
+    if __get_curr_roll_mode(ctx.message) != RollModeEnum.CWN.value:
+        await ctx.reply('only available for "cwn" roll mode', mention_author=False)
+        return
+
+    match = re.match(fr'^(\s*\d+)\s*(#(.*))?$', msg)
+    if not match:
         await ctx.reply('incorrect syntax!', mention_author=False)
         return
 
-    fval = random.randint(1, 100)
-    d1 = fval // 10
-    d2 = fval % 10
-    crit = d1 == d2 or fval == 1 or fval == 100
+    target = int(match.group(1).replace(' ', ''))
+    message = match.group(3).strip() if match.group(3) else ''
+
+    fval = random.randint(1, 20)
 
     fstr = f'{ctx.author.mention}, your target was `{target}` and you rolled **{fval}** for '
-    if fval > target:
-        fstr += f'a **{"Failure" if not crit else "Fumble"}**'
+    if fval < target:
+        fstr += f'a **Failure**'
     else:
-        fstr += f'a **{"Success" if not crit else "Critical Success"}**'
+        fstr += f'a **Success**'
 
     fstr += f'{f"; roll for `{message}`" if message else ""}.'
     await ctx.reply(fstr, mention_author=False)
+    return
 
 
 async def roll_dice(message: discord.Message) -> bool:
@@ -1593,6 +1645,24 @@ async def roll_dice(message: discord.Message) -> bool:
             else:
                 await message.reply(__roll_persona(message, msg, dice, sort_dice, sides=sides, mods=mods),
                                     mention_author=False)
+            return True
+
+        elif (roll_mode == RollModeEnum.CWN.value and (
+                match := re.match(fr'{COMMAND_PREFIX}(\d+)[dD](\d+)\s*([+\-]\s*\d+)?(!?)($| ?#.*)',
+                                  message.content)
+        )):
+            dice = int(f'{match.group(1).strip()}')
+
+            sides = int(match.group(2).strip())
+            mods = int(match.group(3).replace(' ', '').strip())
+
+            sort_dice = '!' not in match.group(4)
+            msg = match.group(5).strip().replace('#', '') if len(match.groups()) > 4 else ''
+            if dice and dice > 100:
+                await message.reply('in what world do you need to roll that many dice?', mention_author=False)
+                return True
+            await message.reply(__roll_cwn(message, msg, dice, sort_dice, sides=sides, mods=mods),
+                                mention_author=False)
             return True
 
         # continue executing other possible commands
