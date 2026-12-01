@@ -1577,7 +1577,7 @@ async def roll_dice(message: discord.Message) -> bool:
             mods = match.group(3).strip()
             sort_dice = '!' not in match.group(4)
             difficulty = match.group(6).strip() if match.group(6) else ""
-            msg = match.group(7).strip().replace('#', '')
+            msg = match.group(7).replace('#', '').strip()
             if dice and dice > 100:
                 await message.reply('in what world do you need to roll that many dice?', mention_author=False)
                 return True
@@ -1593,7 +1593,7 @@ async def roll_dice(message: discord.Message) -> bool:
             mods = match.group(3).strip()
             sort_dice = '!' not in match.group(4)
             desp_dice = int(match.group(6).strip()) if match.group(6) else 0
-            msg = match.group(7).strip().replace('#', '')
+            msg = match.group(7).replace('#', '').strip()
             if dice and dice > 100:
                 await message.reply('in what world do you need to roll that many dice?', mention_author=False)
                 return True
@@ -1612,7 +1612,7 @@ async def roll_dice(message: discord.Message) -> bool:
             sides = int(match.group(2).strip())
             mods = match.group(3).strip()
             sort_dice = '!' not in match.group(4)
-            msg = match.group(5).strip().replace('#', '')
+            msg = match.group(5).replace('#', '').strip()
             if dice and dice > 100:
                 await message.reply('in what world do you need to roll that many dice?', mention_author=False)
                 return True
@@ -1632,7 +1632,7 @@ async def roll_dice(message: discord.Message) -> bool:
 
             sort_dice = '!' not in match.group(5)
             cut = int(match.group(6).strip().replace('-', '')) if match.group(6) else 0
-            msg = match.group(7).strip().replace('#', '')
+            msg = match.group(7).replace('#', '').strip()
             if dice and dice > 100:
                 await message.reply('in what world do you need to roll that many dice?', mention_author=False)
                 return True
@@ -1657,7 +1657,7 @@ async def roll_dice(message: discord.Message) -> bool:
             mods = int(match.group(3).replace(' ', '').strip())
 
             sort_dice = '!' not in match.group(4)
-            msg = match.group(5).strip().replace('#', '') if len(match.groups()) > 4 else ''
+            msg = match.group(5).replace('#', '').strip() if len(match.groups()) > 4 else ''
             if dice and dice > 100:
                 await message.reply('in what world do you need to roll that many dice?', mention_author=False)
                 return True
