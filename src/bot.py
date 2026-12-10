@@ -717,7 +717,7 @@ def __fetch_news_with_filter(news_filter: Callable[[dict], [bool]]) -> List[Tupl
 
 
 def __fetch_scheduled_update_news() -> LimbusScheduledUpdateNews | None:
-    parsed_news_list = __fetch_news_with_filter(MAINT_TIME_FILTER)
+    parsed_news_list: list[tuple[str, str]] = __fetch_news_with_filter(MAINT_TIME_FILTER)
     log.info(f'found scheduled update news: {[news[0] for news in parsed_news_list]}')
 
     if len(parsed_news_list) == 0:

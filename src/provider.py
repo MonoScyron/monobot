@@ -37,6 +37,7 @@ GAME_FEED_HEADERS = {
 }
 STEAM_CLAN_IMAGE = 'https://clan.fastly.steamstatic.com/images'
 STEAM_NEWS_FEED_URL = "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/"
+STEAM_CLAN_RE = r'({STEAM_CLAN_IMAGE}\/\d+\/[a-z0-9]+\.png)'
 
 env = dotenv.dotenv_values()
 COMMAND_PREFIX = env.get('PREFIX')
@@ -99,7 +100,10 @@ class LimbusScheduledUpdateNews:
         Returns (curr maint title, from time str, to time str, date)
         """
         self.log.info(f'getting update text for {self.title}')
-        url_fragment = self.content.split(' ')[0]
+        matches = re.search(STEAM_CLAN_RE, self.content)
+        if not matches:
+            raise Exception(f'no steam image url match found for {self.title}')
+        url_fragment = matches.group(0)
         image_url = steam_clan_to_url(url_fragment)
 
         detection = self.reader.readtext(image_url)
@@ -108,8 +112,10 @@ class LimbusScheduledUpdateNews:
         for txt in detection:
             detect_str += txt[1].strip() + ' '
         detect_str = detect_str.strip()
-
-        time_strs = [w for w in detect_str.split('from') if '[AM]' in w][0]
+        try:
+            time_strs = [w for w in detect_str.split('from') if '[AM]' in w][0]
+        except IndexError:
+            time_strs = [w for w in detect_str.split('from') if 'AM' in w][0]
         time_strs = time_strs.split('on')[0].split('through')
 
         from_time_str = time_strs[0].replace('[', '').replace(']', '').strip()
